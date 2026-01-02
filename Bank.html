@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MikBank</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--pri:#1e88e5;--txt:#111}
+.dark{--bg:#0f172a;--card:#111827;--pri:#38bdf8;--txt:#e5e7eb}
+*{box-sizing:border-box;font-family:system-ui}
+body{margin:0;background:var(--bg);color:var(--txt)}
+header{padding:14px;background:var(--card);font-weight:600;text-align:center}
+main{max-width:420px;margin:auto;padding:12px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.btn{width:100%;padding:12px;border-radius:12px;border:0;background:var(--pri);color:#fff;margin-top:8px;cursor:pointer}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid #ccc;margin:6px 0}
+.hidden{display:none}
+.small{font-size:12px;opacity:.7}
+</style>
+</head>
+<body>
+
+<header>MikBank</header>
+
+<main id="loginScreen">
+  <div class="card">
+    <input id="emailInput" placeholder="Email">
+    <input id="passInput" type="password" placeholder="Пароль">
+    <button class="btn" onclick="login()">Войти</button>
+    <button class="btn" onclick="register()">Регистрация</button>
+    <button class="btn" onclick="resetPassword()">Забыли пароль?</button>
+  </div>
+</main>
+
+<main id="homeScreen" class="hidden">
+  <div class="card">
+    <div class="small">Email:</div>
+    <div id="userEmail"></div>
+  </div>
+
+  <div class="card">
+    <div class="small">Баланс</div>
+    <div id="userBalance" style="font-size:22px">0 ₽</div>
+    <button class="btn" onclick="addBalance()">Пополнить +500 ₽</button>
+  </div>
+
+  <div class="card">
+    <button class="btn" onclick="pay()">Оплатить</button>
+    <button class="btn" onclick="changePassword()">Сменить пароль</button>
+    <button class="btn" onclick="toggleTheme()">Сменить тему</button>
+    <button class="btn" onclick="logout()">Выйти</button>
+  </div>
+
+  <div class="card">
+    <div class="small">Техподдержка</div>
+    <div>Написать: <a href="mailto:wwwwliii@outlook.com">wwwwliii@outlook.com</a></div>
+  </div>
+</main>
+
+<script>
+// ===== Работа с localStorage =====
+function saveUser(email, pass) {
+  let users = JSON.parse(localStorage.getItem('users')||'{}');
+  users[email] = {password: pass, balance: users[email]?.balance||0};
+  localStorage.setItem('users', JSON.stringify(users));
+}
+
+function getUser(email) {
+  let users = JSON.parse(localStorage.getItem('users')||'{}');
+  return users[email];
+}
+
+function login() {
+  const email = emailInput.value.trim();
+  const pass = passInput.value;
+  let user = getUser(email);
+  if(!user){ alert("Пользователь не найден"); return; }
+  if(user.password !== pass){ alert("Неверный пароль"); return; }
+  localStorage.setItem('currentUser', email);
+  showHome();
+}
+
+function register() {
+  const email = emailInput.value.trim();
+  const pass = passInput.value;
+  if(!email || !pass){ alert("Заполните поля"); return; }
+  if(getUser(email)){ alert("Пользователь уже существует"); return; }
+  saveUser(email, pass);
+  alert("Регистрация успешна");
+}
+
+function logout() {
+  localStorage.removeItem('currentUser');
+  showLogin();
+}
+
+function resetPassword() {
+  const email = prompt("Введите ваш email:");
+  let user = getUser(email);
+  if(!user){ alert("Пользователь не найден"); return; }
+  const newPass = prompt("Введите новый пароль:");
+  if(!newPass) return;
+  saveUser(email, newPass);
+  alert("Пароль обновлён");
+}
+
+function changePassword() {
+  const email = localStorage.getItem('currentUser');
+  if(!email) return;
+  const newPass = prompt("Введите новый пароль:");
+  if(!newPass) return;
+  saveUser(email,newPass);
+  alert("Пароль обновлён");
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+}
+
+function showHome() {
+  loginScreen.classList.add("hidden");
+  homeScreen.classList.remove("hidden");
+  const email = localStorage.getItem('currentUser');
+  userEmail.innerText = email;
+  const user = getUser(email);
+  userBalance.innerText = user.balance + " ₽";
+}
+
+function showLogin() {
+  loginScreen.classList.remove("hidden");
+  homeScreen.classList.add("hidden");userEmail.innerText = "";
+}
+
+function addBalance() {
+  const email = localStorage.getItem('currentUser');
+  let user = getUser(email);
+  user.balance += 500;
+  saveUser(email,user.password);
+  showHome();
+}
+
+function pay(){
+  alert("Открыть платёжное окно / перенаправить на YooMoney");
+}
+
+// ===== Проверка авторизации при загрузке =====
+window.onload = () => {
+  if(localStorage.getItem('currentUser')) showHome();
+}
+</script>
+
+</body>
+</html>
